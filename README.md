@@ -2,6 +2,8 @@
 
 A modern, AI-powered attendance management system with face recognition capabilities.
 
+**Author:** Mohammed Furqan Siddiq  
+
 ## Features
 
 ### Core Features
@@ -106,9 +108,4 @@ smart_attendance/
 2. **Face not recognized**: Try better lighting and clear face visibility
 3. **Upload errors**: Check file size (max 16MB) and format (PNG, JPG, JPEG, GIF)
 
-## SupportAuthor
 
-For issues or questions, please check the console logs for error messages.
-
-
-Author:Mohammed Furqan Siddiq
