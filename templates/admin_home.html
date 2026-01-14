@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Smart Attendance</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #ddeeff, #f3faff);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .glass-box {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 25px;
+      padding: 3rem;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+      text-align: center;
+      width: 420px;
+      animation: slideFade 0.8s ease;
+      position: relative;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .glass-box h2 {
+      color: #000;
+      margin-bottom: 2rem;
+      font-size: 1.9rem;
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 14px 0;
+      margin: 16px 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      background: rgba(0, 123, 255, 0.85);
+      color: white;
+      cursor: pointer;
+      transition: transform 0.25s ease, background 0.3s ease;
+      text-decoration: none;
+    }
+
+    .option-btn:hover {
+      background-color: #006ce3;
+      transform: scale(1.05);
+    }
+
+    .option-btn i {
+      margin-right: 8px;
+      font-size: 1.1rem;
+    }
+
+    .logout-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #333;
+      padding: 8px 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .logout-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.1);
+    }
+
+    /* Modal styles for image upload */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: rgba(255, 255, 255, 0.95);
+      margin: 2% auto;
+      padding: 2rem;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      animation: modalSlideIn 0.3s ease;
+      position: relative;
+    }
+
+    @keyframes modalSlideIn {
+      from { opacity: 0; transform: translateY(-50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal h3 {
+      color: #333;
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+    }
+
+    .upload-options {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    .upload-option {
+      padding: 1rem 2rem;
+      border: 2px solid #007bff;
+      border-radius: 10px;
+      background: white;
+      color: #007bff;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+    }
+
+    .upload-option:hover {
+      background: #007bff;
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .upload-option.active {
+      background: #007bff;
+      color: white;
+    }
+
+    .file-input-wrapper {
+      margin: 1rem 0;
+      padding: 2rem;
+      border: 2px dashed #007bff;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(0, 123, 255, 0.05);
+    }
+
+    .file-input-wrapper:hover {
+      border-color: #0056b3;
+      background: rgba(0, 123, 255, 0.1);
+    }
+
+    .file-input-wrapper input[type="file"] {
+      display: none;
+    }
+
+    .file-input-content {
+      color: #007bff;
+    }
+
+    .file-input-content i {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .camera-preview {
+      width: 100%;
+      max-width: 300px;
+      height: 200px;
+      border-radius: 10px;
+      margin: 1rem auto;
+      display: none;
+      object-fit: cover;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 2rem;
+    }
+
+    .modal-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .modal-btn.primary {
+      background: #007bff;
+      color: white;
+    }
+
+    .modal-btn.primary:hover {
+      background: #0056b3;
+      transform: translateY(-1px);
+    }
+
+    .modal-btn.secondary {
+      background: #6c757d;
+      color: white;
+    }
+
+    .modal-btn.secondary:hover {
+      background: #545b62;
+    }
+
+    .close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #666;
+    }
+
+    .close:hover {
+      color: #333;
+    }
+
+    @media (max-width: 768px) {
+      .glass-box {
+        width: 90%;
+        padding: 2rem;
+        margin: 10px;
+      }
+      
+      .upload-options {
+        flex-direction: column;
+      }
+      
+      .modal-content {
+        width: 95%;
+        margin: 5% auto;
+        padding: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="glass-box">
+    <button class="logout-btn" onclick="logout()" title="Logout">
+      <i class="fas fa-sign-out-alt"></i>
+    </button>
+    
+    <h2><i class="fas fa-user-shield"></i> Admin Panel</h2>
+    
+    <button class="option-btn" onclick="promptCapture()">
+      <i class="fas fa-camera"></i> Register a Face
+    </button>
+    
+    <button class="option-btn" onclick="runScript('run_attendance', 'Attendance')">
+      <i class="fas fa-check-circle"></i> Take Attendance
+    </button>
+    
+    <button class="option-btn" onclick="openImageUploadModal()">
+      <i class="fas fa-image"></i> Upload Image
+    </button>
+    
+    <a href="/admin/dashboard" class="option-btn">
+      <i class="fas fa-chart-bar"></i> View Dashboard
+    </a>
+  </div>
+
+  <!-- Image Upload Modal -->
+  <div id="imageUploadModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeImageUploadModal()">&times;</span>
+      <h3><i class="fas fa-image"></i> Upload Image for Attendance</h3>
+      
+      <div class="upload-options">
+        <div class="upload-option active" onclick="selectUploadOption('camera')">
+          <i class="fas fa-camera"></i> Take Photo
+        </div>
+        <div class="upload-option" onclick="selectUploadOption('file')">
+          <i class="fas fa-upload"></i> Upload File
+        </div>
+      </div>
+
+      <div id="cameraSection">
+        <div class="file-input-wrapper" onclick="startCamera()">
+          <div class="file-input-content">
+            <i class="fas fa-camera"></i>
+            <div>Click to start camera</div>
+            <small>Take a photo for attendance</small>
+          </div>
+        </div>
+        <video id="cameraVideo" style="display: none; width: 100%; max-width: 300px; height: 200px; border-radius: 10px; margin: 1rem auto;"></video>
+        <canvas id="cameraCanvas" style="display: none;"></canvas>
+        <img id="cameraPreview" class="camera-preview" alt="Camera preview">
+      </div>
+
+      <div id="fileSection" style="display: none;">
+        <div class="file-input-wrapper" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" accept="image/*">
+          <div class="file-input-content">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <div>Click to select image</div>
+            <small>PNG, JPG, JPEG, GIF (Max 16MB)</small>
+          </div>
+        </div>
+        <img id="filePreview" class="camera-preview" alt="File preview">
+      </div>
+
+      <div class="modal-buttons">
+        <button class="modal-btn secondary" onclick="closeImageUploadModal()">Cancel</button>
+        <button class="modal-btn primary" onclick="processAttendanceImage()" id="processBtn" disabled>
+          <i class="fas fa-check"></i> Mark Attendance
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    let currentUploadType = 'camera';
+    let currentImageData = null;
+    let cameraStream = null;
+
+    function logout() {
+      window.location.href = '/logout';
+    }
+
+    function runScript(script, label) {
+      fetch(`/${script}`)
+        .then(response => {
+          if (response.ok) {
+            Swal.fire({
+              toast: true,
+              position: 'top-end',
+              icon: 'success',
+              title: `${label} started successfully!`,
+              showConfirmButton: false,
+              timer: 2500,
+              timerProgressBar: true
+            });
+          } else {
+            Swal.fire({
+              toast: true,
+              position: 'top-end',
+              icon: 'error',
+              title: `Failed to start ${label}.`,
+              showConfirmButton: false,
+              timer: 2500,
+              timerProgressBar: true
+            });
+          }
+        })
+        .catch(error => {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'warning',
+            title: `⚠️ Error: ${error}`,
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true
+          });
+        });
+    }
+
+    function promptCapture() {
+      Swal.fire({
+        title: 'Register New Student',
+        html:
+          '<input id="swal-name" class="swal2-input" placeholder="Enter Name">' +
+          '<input id="swal-roll" class="swal2-input" placeholder="Enter Roll Number">',
+        showCancelButton: true,
+        confirmButtonText: '📸 Start Capture',
+        confirmButtonColor: '#007bff',
+        cancelButtonColor: '#aaa',
+        didOpen: () => {
+          const nameInput = document.getElementById('swal-name');
+          const rollInput = document.getElementById('swal-roll');
+          nameInput.focus();
+
+          document.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+              Swal.clickConfirm();
+            }
+          }, { once: true });
+        },
+        preConfirm: () => {
+          const name = document.getElementById('swal-name').value.trim();
+          const roll = document.getElementById('swal-roll').value.trim();
+          if (!name || !roll) {
+            Swal.showValidationMessage('Please enter both name and roll number.');
+            return false;
+          }
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Capture starting...',
+            showConfirmButton: false,
+            timer: 2000,
+            timerProgressBar: true
+          });
+          window.location.href = `/run_capture?name=${encodeURIComponent(name)}&roll=${encodeURIComponent(roll)}`;
+        }
+      });
+    }
+
+    function openImageUploadModal() {
+      document.getElementById('imageUploadModal').style.display = 'block';
+      document.body.style.overflow = 'hidden';
+      resetModal();
+    }
+
+    function closeImageUploadModal() {
+      document.getElementById('imageUploadModal').style.display = 'none';
+      document.body.style.overflow = 'auto';
+      stopCamera();
+      resetModal();
+    }
+
+    function resetModal() {
+      currentImageData = null;
+      document.getElementById('processBtn').disabled = true;
+      document.getElementById('cameraPreview').style.display = 'none';
+      document.getElementById('filePreview').style.display = 'none';
+      document.getElementById('cameraVideo').style.display = 'none';
+    }
+
+    function selectUploadOption(type) {
+      currentUploadType = type;
+      
+      // Update active button
+      document.querySelectorAll('.upload-option').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      // Show/hide sections
+      if (type === 'camera') {
+        document.getElementById('cameraSection').style.display = 'block';
+        document.getElementById('fileSection').style.display = 'none';
+      } else {
+        document.getElementById('cameraSection').style.display = 'none';
+        document.getElementById('fileSection').style.display = 'block';
+      }
+      
+      resetModal();
+    }
+
+    function startCamera() {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+          cameraStream = stream;
+          const video = document.getElementById('cameraVideo');
+          video.srcObject = stream;
+          video.style.display = 'block';
+          video.play();
+          
+          // Add capture button
+          const wrapper = document.querySelector('#cameraSection .file-input-wrapper');
+          wrapper.innerHTML = `
+            <div class="file-input-content">
+              <i class="fas fa-camera"></i>
+              <div>Click to capture photo</div>
+              <small>Position face in the camera view</small>
+            </div>
+          `;
+          wrapper.onclick = capturePhoto;
+        })
+        .catch(err => {
+          Swal.fire({
+            icon: 'error',
+            title: 'Camera Error',
+            text: 'Could not access camera. Please check permissions.',
+            confirmButtonText: 'OK'
+          });
+        });
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('cameraVideo');
+      const canvas = document.getElementById('cameraCanvas');
+      const preview = document.getElementById('cameraPreview');
+      
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0);
+      
+      const imageData = canvas.toDataURL('image/jpeg');
+      preview.src = imageData;
+      preview.style.display = 'block';
+      video.style.display = 'none';
+      
+      currentImageData = imageData;
+      document.getElementById('processBtn').disabled = false;
+      
+      stopCamera();
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+    }
+
+    // File input handling
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const preview = document.getElementById('filePreview');
+          preview.src = e.target.result;
+          preview.style.display = 'block';
+          
+          currentImageData = e.target.result;
+          document.getElementById('processBtn').disabled = false;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    async function processAttendanceImage() {
+      if (!currentImageData) return;
+      
+      const processBtn = document.getElementById('processBtn');
+      const originalText = processBtn.innerHTML;
+      
+      processBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+      processBtn.disabled = true;
+      
+      try {
+        // Convert data URL to blob
+        const response = await fetch(currentImageData);
+        const blob = await response.blob();
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('file', blob, 'attendance_image.jpg');
+        
+        const result = await fetch('/recognize_faces', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await result.json();
+        
+        if (data.success) {
+          if (data.faces && data.faces.length > 0) {
+            // Mark attendance for recognized faces
+            await markAttendanceForFaces(data.faces);
+            
+            Swal.fire({
+              icon: 'success',
+              title: 'Attendance Marked!',
+              text: `Successfully marked attendance for ${data.faces.length} student(s)`,
+              confirmButtonText: 'OK'
+            });
+          } else {
+            Swal.fire({
+              icon: 'info',
+              title: 'No Recognized Faces',
+              text: 'No registered students were found in the image.',
+              confirmButtonText: 'OK'
+            });
+          }
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: data.message,
+            confirmButtonText: 'OK'
+          });
+        }
+      } catch (error) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: 'Failed to process image. Please try again.',
+          confirmButtonText: 'OK'
+        });
+      } finally {
+        processBtn.innerHTML = originalText;
+        processBtn.disabled = false;
+        closeImageUploadModal();
+      }
+    }
+
+    async function markAttendanceForFaces(faces) {
+      const now = new Date();
+      const currentDate = now.toLocaleDateString('en-GB');
+      const currentTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      
+      for (const face of faces) {
+        try {
+          await fetch('/mark_attendance', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              name: face.name,
+              roll: face.roll,
+              date: currentDate,
+              time: currentTime,
+              status: 'Present'
+            })
+          });
+        } catch (error) {
+          console.error('Error marking attendance for', face.name, error);
+        }
+      }
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('imageUploadModal');
+      if (event.target === modal) {
+        closeImageUploadModal();
+      }
+    }
+  </script>
+</body>
+</html>

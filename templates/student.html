@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard - Smart Attendance</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: #333;
+      transition: background 0.3s;
+    }
+    
+    header {
+      background: #007bff;
+      color: white;
+      padding: 1rem 2rem;
+      text-align: center;
+      font-size: 1.6rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    .logout-btn {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .logout-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 30px auto;
+      background: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    h2 {
+      text-align: center;
+      margin-bottom: 1rem;
+      color: #333;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .stat-card h3 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-card p {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+    
+    th {
+      background: #007bff;
+      color: white;
+    }
+
+    .status-present {
+      color: #28a745;
+      font-weight: bold;
+    }
+
+    .status-absent {
+      color: #dc3545;
+      font-weight: bold;
+    }
+    
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto !important;
+      margin: 30px auto 10px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: #666;
+    }
+
+    .loading i {
+      font-size: 2rem;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 3rem;
+      color: #666;
+    }
+
+    .no-data i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        margin: 15px;
+        padding: 1rem;
+      }
+      
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      header {
+        padding: 1rem;
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="logout-btn" onclick="logout()">
+      <i class="fas fa-sign-out-alt"></i> Logout
+    </button>
+    <h1>🎓 My Attendance Dashboard</h1>
+  </header>
+  
+  <div class="container">
+    <h2>📋 Welcome, {{ name }}</h2>
+    
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <h3 id="presentCount">-</h3>
+        <p>Days Present</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="absentCount">-</h3>
+        <p>Days Absent</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="attendancePercentage">-</h3>
+        <p>Attendance %</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="totalDays">-</h3>
+        <p>Total Days</p>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Time</th><th>Status</th></tr>
+      </thead>
+      <tbody id="attendance-body">
+        <tr>
+          <td colspan="3" class="loading">
+            <i class="fas fa-spinner"></i>
+            <div>Loading attendance data...</div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <canvas id="attendanceChart" height="300"></canvas>
+  </div>
+
+  <script>
+    const roll = "{{ roll }}";
+    let attendanceData = [];
+
+    function logout() {
+      if (confirm('Are you sure you want to logout?')) {
+        window.location.href = '/logout';
+      }
+    }
+
+    async function fetchAttendanceData() {
+      try {
+        console.log('Fetching attendance data for roll:', roll);
+        const response = await fetch("/get_attendance_json");
+        console.log('Response status:', response.status);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('Fetched data:', data);
+        
+        // Filter data for current student
+        attendanceData = data.filter(record => record.roll === roll);
+        console.log('Filtered data for student:', attendanceData);
+        
+        updateStats();
+        updateTable();
+        updateChart();
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        showError();
+      }
+    }
+
+    function updateStats() {
+      const presentCount = attendanceData.filter(record => 
+        record.status && record.status.toLowerCase() === 'present'
+      ).length;
+      
+      const totalDays = attendanceData.length;
+      const absentCount = totalDays - presentCount;
+      const attendancePercentage = totalDays > 0 ? Math.round((presentCount / totalDays) * 100) : 0;
+
+      document.getElementById('presentCount').textContent = presentCount;
+      document.getElementById('absentCount').textContent = absentCount;
+      document.getElementById('totalDays').textContent = totalDays;
+      document.getElementById('attendancePercentage').textContent = attendancePercentage + '%';
+    }
+
+    function updateTable() {
+      const tbody = document.getElementById('attendance-body');
+      
+      if (attendanceData.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="3" class="no-data">
+              <i class="fas fa-inbox"></i>
+              <div>No attendance records found</div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = attendanceData.map(record => {
+        const status = record.status && record.status.toLowerCase() === 'present' ? 'Present' : 'Absent';
+        const statusClass = status === 'Present' ? 'status-present' : 'status-absent';
+        const time = record.time || '-';
+        
+        return `
+          <tr>
+            <td>${record.date || '-'}</td>
+            <td>${time}</td>
+            <td class="${statusClass}">
+              <i class="fas fa-${status === 'Present' ? 'check-circle' : 'times-circle'}"></i>
+              ${status}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateChart() {
+      const presentCount = attendanceData.filter(record => 
+        record.status && record.status.toLowerCase() === 'present'
+      ).length;
+      
+      const absentCount = attendanceData.length - presentCount;
+
+      const ctx = document.getElementById('attendanceChart').getContext('2d');
+      
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Present', 'Absent'],
+          datasets: [{
+            data: [presentCount, absentCount],
+            backgroundColor: [
+              '#28a745',
+              '#dc3545'
+            ],
+            borderColor: [
+              '#1e7e34',
+              '#c82333'
+            ],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                padding: 20,
+                font: {
+                  size: 14
+                }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = total > 0 ? Math.round((context.parsed / total) * 100) : 0;
+                  return `${context.label}: ${context.parsed} (${percentage}%)`;
+                }
+              }
+            }
+          },
+          animation: {
+            animateRotate: true,
+            duration: 1000
+          }
+        }
+      });
+    }
+
+    function showError() {
+      const tbody = document.getElementById('attendance-body');
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="3" class="no-data">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>Error loading data. Please try again later.</div>
+          </td>
+        </tr>
+      `;
+    }
+
+    // Initialize the dashboard
+    fetchAttendanceData();
+    
+    // Refresh data every 30 seconds
+    setInterval(fetchAttendanceData, 30000);
+  </script>
+</body>
+</html>

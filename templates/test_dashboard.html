@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - Smart Attendance</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #ddeeff, #f3faff);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #333;
+      padding: 2rem;
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    .dashboard-container {
+      max-width: 1280px;
+      margin: auto;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(14px);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-size: 2.2rem;
+      color: #333;
+    }
+
+    .nav-buttons {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #333;
+      padding: 12px 16px;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      font-size: 0.9rem;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.05);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 1.5rem;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+    }
+
+    select, button {
+      padding: 0.7rem 1.2rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: white;
+    }
+
+    button {
+      background-color: #007bff;
+      color: #fff;
+      border: none;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+      transform: scale(1.05);
+    }
+
+    .export-btn {
+      background-color: #28a745;
+    }
+
+    .export-btn:hover {
+      background-color: #218838;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 2rem;
+      background-color: rgba(255, 255, 255, 0.8);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 0.8rem;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .chart-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      margin-top: 4rem;
+      align-items: start;
+    }
+
+    .chart-wrapper canvas {
+      height: 450px !important;
+      width: 100% !important;
+      max-width: 100%;
+    }
+
+    .stats {
+      margin-top: 2rem;
+      padding: 1rem;
+      border-radius: 12px;
+      background-color: rgba(255,255,255,0.7);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      text-align: center;
+    }
+
+    .stat-box {
+      padding: 1rem;
+      border-radius: 10px;
+      background: #ffffffaa;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .stat-box h4 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+      color: #333;
+    }
+
+    .stat-box p {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    canvas {
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: #666;
+    }
+
+    .loading i {
+      font-size: 2rem;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+      .controls, .chart-wrapper, .stats {
+        flex-direction: column;
+        grid-template-columns: 1fr;
+      }
+      
+      .chart-wrapper {
+        gap: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="nav-buttons">
+    <a href="/admin" class="nav-btn">
+      <i class="fas fa-arrow-left"></i> Back to Admin
+    </a>
+    <button class="nav-btn" onclick="logout()">
+      <i class="fas fa-sign-out-alt"></i> Logout
+    </button>
+  </div>
+
+  <div class="dashboard-container">
+    <h1>📊 Smart Attendance Dashboard</h1>
+
+    <div class="controls">
+      <select id="studentFilter"><option value="all">All Students</option></select>
+      <select id="monthFilter"><option value="all">All Months</option></select>
+      <select id="dateFilter"><option value="all">All Dates</option></select>
+      <button onclick="exportExcel()">Export to Excel</button>
+      <button onclick="exportPDF()" class="export-btn">Export to PDF</button>
+    </div>
+
+    <table id="attendanceTable">
+      <thead>
+        <tr><th>Date</th><th>Roll No</th><th>Name</th><th>Time</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="5" class="loading">
+            <i class="fas fa-spinner"></i>
+            <div>Loading data...</div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="stats" id="stats">
+      <div class="stat-box">
+        <h4 id="totalStudents">-</h4>
+        <p>Total Students</p>
+      </div>
+      <div class="stat-box">
+        <h4 id="totalPresent">-</h4>
+        <p>Total Present</p>
+      </div>
+      <div class="stat-box">
+        <h4 id="totalAbsent">-</h4>
+        <p>Total Absent</p>
+      </div>
+      <div class="stat-box">
+        <h4 id="avgAttendance">-</h4>
+        <p>Avg Attendance %</p>
+      </div>
+    </div>
+
+    <div class="chart-wrapper">
+      <canvas id="barChart"></canvas>
+      <canvas id="pieChart"></canvas>
+    </div>
+
+    <div style="margin-top: 4rem;">
+      <h2 style="text-align: center; margin-bottom: 1rem;">🚨 Low Attendance Report</h2>
+      <table id="lowAttendanceTable">
+        <thead>
+          <tr><th>Roll No</th><th>Student Name</th><th>Attendance %</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="4" class="loading">
+              <i class="fas fa-spinner"></i>
+              <div>Loading data...</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let attendanceData = [];
+    let barChart, pieChart;
+
+    function logout() {
+      if (confirm('Are you sure you want to logout?')) {
+        window.location.href = '/logout';
+      }
+    }
+
+    async function fetchData() {
+      try {
+        console.log('Fetching data...');
+        const response = await fetch('/get_attendance_json');
+        console.log('Response status:', response.status);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('Fetched data:', data);
+        attendanceData = data;
+        populateFilters();
+        refreshAll();
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        showError();
+      }
+    }
+
+    function populateFilters() {
+      const studentSelect = document.getElementById('studentFilter');
+      const dateSelect = document.getElementById('dateFilter');
+      const monthSelect = document.getElementById('monthFilter');
+
+      const prevStudent = studentSelect.value;
+      const prevDate = dateSelect.value;
+      const prevMonth = monthSelect.value;
+
+      const studentSet = new Set();
+      const dateSet = new Set();
+      const monthSet = new Set();
+
+      attendanceData.forEach(item => {
+        if (item.name && item.roll) {
+          studentSet.add(`${item.name} (${item.roll})`);
+        }
+        if (item.date) {
+          dateSet.add(item.date);
+          const month = item.date.slice(0, 7);
+          monthSet.add(month);
+        }
+      });
+
+      studentSelect.innerHTML = '<option value="all">All Students</option>' + 
+        [...studentSet].map(v => `<option>${v}</option>`).join('');
+      dateSelect.innerHTML = '<option value="all">All Dates</option>' + 
+        [...dateSet].map(v => `<option>${v}</option>`).join('');
+      monthSelect.innerHTML = '<option value="all">All Months</option>' + 
+        [...monthSet].map(v => `<option>${v}</option>`).join('');
+
+      if ([...studentSet].includes(prevStudent)) studentSelect.value = prevStudent;
+      else studentSelect.value = 'all';
+
+      if ([...dateSet].includes(prevDate)) dateSelect.value = prevDate;
+      else dateSelect.value = 'all';
+
+      if ([...monthSet].includes(prevMonth)) monthSelect.value = prevMonth;
+      else monthSelect.value = 'all';
+    }
+
+    function updateTable() {
+      const studentVal = document.getElementById('studentFilter').value;
+      const dateVal = document.getElementById('dateFilter').value;
+      const monthVal = document.getElementById('monthFilter').value;
+      const tbody = document.querySelector('#attendanceTable tbody');
+      
+      tbody.innerHTML = '';
+
+      const filteredData = attendanceData.filter(item => {
+        const studentMatch = studentVal === 'all' || `${item.name} (${item.roll})` === studentVal;
+        const dateMatch = dateVal === 'all' || item.date === dateVal;
+        const monthMatch = monthVal === 'all' || (item.date && item.date.startsWith(monthVal));
+        return studentMatch && dateMatch && monthMatch;
+      });
+
+      if (filteredData.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 3rem; color: #666;">
+              <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+              <div>No records found</div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      filteredData.forEach(item => {
+        const tr = document.createElement('tr');
+        const statusClass = item.status && item.status.toLowerCase() === 'present' ? 'status-present' : 'status-absent';
+        tr.innerHTML = `
+          <td>${item.date || '-'}</td>
+          <td>${item.roll || '-'}</td>
+          <td>${item.name || '-'}</td>
+          <td>${item.time || '-'}</td>
+          <td class="${statusClass}">
+            <i class="fas fa-${item.status && item.status.toLowerCase() === 'present' ? 'check-circle' : 'times-circle'}"></i>
+            ${item.status || 'Unknown'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateStats() {
+      const studentVal = document.getElementById('studentFilter').value;
+      const dateVal = document.getElementById('dateFilter').value;
+      const monthVal = document.getElementById('monthFilter').value;
+
+      const filteredData = attendanceData.filter(item => {
+        const studentMatch = studentVal === 'all' || `${item.name} (${item.roll})` === studentVal;
+        const dateMatch = dateVal === 'all' || item.date === dateVal;
+        const monthMatch = monthVal === 'all' || (item.date && item.date.startsWith(monthVal));
+        return studentMatch && dateMatch && monthMatch;
+      });
+
+      const uniqueStudents = new Set(filteredData.map(item => item.roll).filter(roll => roll));
+      const presentCount = filteredData.filter(item => item.status && item.status.toLowerCase() === 'present').length;
+      const absentCount = filteredData.filter(item => item.status && item.status.toLowerCase() !== 'present').length;
+
+      // Calculate average attendance percentage
+      const studentStats = {};
+      filteredData.forEach(item => {
+        if (item.roll) {
+          if (!studentStats[item.roll]) {
+            studentStats[item.roll] = { present: 0, total: 0 };
+          }
+          studentStats[item.roll].total++;
+          if (item.status && item.status.toLowerCase() === 'present') {
+            studentStats[item.roll].present++;
+          }
+        }
+      });
+
+      const avgAttendance = Object.values(studentStats).length > 0 
+        ? Math.round(Object.values(studentStats).reduce((sum, stats) => 
+            sum + (stats.total > 0 ? (stats.present / stats.total) * 100 : 0), 0) / Object.values(studentStats).length)
+        : 0;
+
+      document.getElementById('totalStudents').textContent = uniqueStudents.size;
+      document.getElementById('totalPresent').textContent = presentCount;
+      document.getElementById('totalAbsent').textContent = absentCount;
+      document.getElementById('avgAttendance').textContent = avgAttendance + '%';
+    }
+
+    function updateCharts() {
+      const studentVal = document.getElementById('studentFilter').value;
+      const dateVal = document.getElementById('dateFilter').value;
+      const monthVal = document.getElementById('monthFilter').value;
+
+      const filteredData = attendanceData.filter(item => {
+        const studentMatch = studentVal === 'all' || `${item.name} (${item.roll})` === studentVal;
+        const dateMatch = dateVal === 'all' || item.date === dateVal;
+        const monthMatch = monthVal === 'all' || (item.date && item.date.startsWith(monthVal));
+        return studentMatch && dateMatch && monthMatch;
+      });
+
+      const daily = {};
+      filteredData.forEach(item => {
+        if (item.date) {
+          if (!daily[item.date]) daily[item.date] = { present: 0, absent: 0, total: 0 };
+          if (item.status && item.status.toLowerCase() === 'present') daily[item.date].present++;
+          else daily[item.date].absent++;
+          daily[item.date].total++;
+        }
+      });
+
+      const labels = Object.keys(daily).sort();
+      const presentData = labels.map(date => daily[date].present);
+      const absentData = labels.map(date => daily[date].absent);
+
+      if (barChart) barChart.destroy();
+      if (pieChart) pieChart.destroy();
+
+      const ctxBar = document.getElementById('barChart').getContext('2d');
+      barChart = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { 
+              label: 'Present', 
+              data: presentData, 
+              backgroundColor: '#28a745',
+              borderColor: '#1e7e34',
+              borderWidth: 1
+            },
+            { 
+              label: 'Absent', 
+              data: absentData, 
+              backgroundColor: '#dc3545',
+              borderColor: '#c82333',
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 1000 },
+          plugins: { 
+            legend: { position: 'top' }
+          },
+          scales: { 
+            y: { 
+              beginAtZero: true, 
+              ticks: { stepSize: 1, precision: 0 } 
+            } 
+          }
+        }
+      });
+
+      const presentSum = presentData.reduce((a, b) => a + b, 0);
+      const absentSum = absentData.reduce((a, b) => a + b, 0);
+      const ctxPie = document.getElementById('pieChart').getContext('2d');
+      pieChart = new Chart(ctxPie, {
+        type: 'pie',
+        data: {
+          labels: ['Present', 'Absent'],
+          datasets: [{
+            data: [presentSum, absentSum],
+            backgroundColor: ['#28a745', '#dc3545'],
+            borderColor: ['#1e7e34', '#c82333'],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 1000 },
+          plugins: { 
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+    }
+
+    function updateLowAttendanceTable() {
+      const tableBody = document.querySelector('#lowAttendanceTable tbody');
+      tableBody.innerHTML = '';
+
+      const studentVal = document.getElementById('studentFilter').value;
+      const dateVal = document.getElementById('dateFilter').value;
+      const monthVal = document.getElementById('monthFilter').value;
+
+      const filtered = attendanceData.filter(item => {
+        const studentMatch = studentVal === 'all' || `${item.name} (${item.roll})` === studentVal;
+        const dateMatch = dateVal === 'all' || item.date === dateVal;
+        const monthMatch = monthVal === 'all' || (item.date && item.date.startsWith(monthVal));
+        return studentMatch && dateMatch && monthMatch;
+      });
+
+      const totals = {};
+      filtered.forEach(item => {
+        if (item.roll) {
+          if (!totals[item.roll]) totals[item.roll] = { name: item.name, present: 0, total: 0 };
+          totals[item.roll].total++;
+          if (item.status && item.status.toLowerCase() === 'present') totals[item.roll].present++;
+        }
+      });
+
+      const lowAttendanceStudents = Object.entries(totals)
+        .map(([roll, d]) => ({
+          roll,
+          name: d.name,
+          percentage: Math.round((d.present / d.total) * 100)
+        }))
+        .filter(student => student.percentage < 50)
+        .sort((a, b) => a.percentage - b.percentage);
+
+      if (lowAttendanceStudents.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="4" style="text-align: center; padding: 3rem; color: #666;">
+              <i class="fas fa-check-circle" style="font-size: 2rem; margin-bottom: 1rem; color: #28a745;"></i>
+              <div>No students with low attendance</div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      lowAttendanceStudents.forEach(student => {
+        const tr = document.createElement('tr');
+        tr.style.backgroundColor = student.percentage < 30 ? '#ffebee' : '#fff3e0';
+        tr.innerHTML = `
+          <td>${student.roll}</td>
+          <td>${student.name}</td>
+          <td style="color: ${student.percentage < 30 ? '#d32f2f' : '#f57c00'}; font-weight: bold;">
+            ${student.percentage}%
+          </td>
+          <td>
+            <button onclick="sendMessageToParent('${student.roll}')" 
+                    style="background: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer;">
+              <i class="fas fa-envelope"></i> Send Message
+            </button>
+          </td>
+        `;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function sendMessageToParent(roll) {
+      Swal.fire({
+        icon: 'info',
+        title: 'Message Sent',
+        text: `A notification has been sent to the parent of student with Roll No: ${roll}.`,
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#007bff'
+      });
+    }
+
+    function refreshAll() {
+      updateTable();
+      updateStats();
+      updateCharts();
+      updateLowAttendanceTable();
+    }
+
+    function showError() {
+      const tbody = document.querySelector('#attendanceTable tbody');
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 3rem; color: #d32f2f;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+            <div>Error loading data. Please try again later.</div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function exportExcel() {
+      window.location.href = '/export/excel';
+    }
+
+    function exportPDF() {
+      window.location.href = '/export/pdf';
+    }
+
+    // Event listeners
+    ['studentFilter', 'dateFilter', 'monthFilter'].forEach(id =>
+      document.getElementById(id).addEventListener('change', refreshAll)
+    );
+
+    // Initialize
+    fetchData();
+    setInterval(fetchData, 30000); // Refresh every 30 seconds
+  </script>
+</body>
+</html>

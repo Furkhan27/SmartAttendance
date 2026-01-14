@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Smart Attendance</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #a8edea, #fed6e3);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.5s;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px);
+      border-radius: 25px;
+      padding: 50px 40px;
+      width: 400px;
+      box-shadow: 0 12px 50px rgba(0, 0, 0, 0.2);
+      animation: popIn 0.7s ease-out;
+      position: relative;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 2rem;
+      color: #333;
+      font-size: 1.6rem;
+    }
+
+    .input-group {
+      margin-bottom: 1.6rem;
+      position: relative;
+    }
+
+    .input-group input,
+    .input-group select {
+      width: 100%;
+      padding: 14px 16px;
+      padding-right: 46px;
+      border: none;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      font-size: 1rem;
+      color: #333;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .input-group input::placeholder {
+      color: #888;
+    }
+
+    .input-group input:focus,
+    .input-group select:focus {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .input-group i {
+      position: absolute;
+      top: 50%;
+      right: 15px;
+      transform: translateY(-50%);
+      color: #555;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: color 0.3s ease;
+    }
+
+    .input-group i:hover {
+      color: #007bff;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #007bff;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: #0056b3;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 123, 255, 0.3);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .error-message {
+      margin-top: 1rem;
+      color: #dc3545;
+      text-align: center;
+      font-weight: bold;
+      display: none;
+      padding: 10px;
+      background: rgba(220, 53, 69, 0.1);
+      border-radius: 8px;
+      border: 1px solid rgba(220, 53, 69, 0.2);
+    }
+
+    .dark-mode {
+      background: linear-gradient(135deg, #2c3e50, #1e1e2f);
+    }
+
+    .dark-mode .container {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .dark-mode input,
+    .dark-mode select {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .dark-mode input::placeholder {
+      color: #ccc;
+    }
+
+    .dark-mode h2 {
+      color: #fff;
+    }
+
+    .toggle-dark {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: #333;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      padding: 10px;
+      border-radius: 50%;
+      transition: all 0.3s ease;
+    }
+
+    .dark-mode .toggle-dark {
+      color: #ddd;
+    }
+
+    .toggle-dark:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.1);
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin-top: 1rem;
+      color: #007bff;
+    }
+
+    .loading i {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Custom select styling */
+    .custom-select {
+      position: relative;
+    }
+
+    .custom-select select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      cursor: pointer;
+    }
+
+    .custom-select::after {
+      content: '\f078';
+      font-family: 'Font Awesome 5 Free';
+      font-weight: 900;
+      position: absolute;
+      top: 50%;
+      right: 15px;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: #555;
+      transition: color 0.3s ease;
+    }
+
+    .custom-select:hover::after {
+      color: #007bff;
+    }
+
+    @media (max-width: 450px) {
+      .container {
+        width: 90%;
+        padding: 35px 25px;
+      }
+      h2 { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="toggle-dark" onclick="toggleDarkMode()">
+      <i class="fas fa-moon"></i>
+    </div>
+    <h2><i class="fas fa-lock"></i> Login</h2>
+
+    <form id="loginForm" autocomplete="off">
+      <div class="input-group">
+        <div class="custom-select">
+          <select name="role" id="role" required>
+            <option value="" disabled selected>Select Role</option>
+            <option value="admin">Admin</option>
+            <option value="student">Student</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <input type="password" id="passwordInput" name="password" placeholder="Password or Roll Number" required autocomplete="new-password">
+        <i class="fas fa-eye" id="togglePassword" onclick="togglePassword()"></i>
+      </div>
+
+      <button type="submit" class="btn">Login</button>
+    </form>
+
+    <div class="error-message" id="errorMsg">Invalid credentials. Please try again.</div>
+    <div class="loading" id="loading">
+      <i class="fas fa-spinner"></i>
+      <div>Authenticating...</div>
+    </div>
+  </div>
+
+  <script>
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      const icon = document.querySelector('.toggle-dark i');
+      icon.classList.toggle('fa-moon');
+      icon.classList.toggle('fa-sun');
+    }
+
+    function togglePassword() {
+      const input = document.getElementById('passwordInput');
+      const icon = document.getElementById('togglePassword');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+
+    function showLoading() {
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('errorMsg').style.display = 'none';
+    }
+
+    function hideLoading() {
+      document.getElementById('loading').style.display = 'none';
+    }
+
+    function showError(message) {
+      const errorMsg = document.getElementById('errorMsg');
+      errorMsg.textContent = message;
+      errorMsg.style.display = 'block';
+      hideLoading();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const role = document.getElementById("role").value;
+      const password = document.getElementById("passwordInput").value;
+
+      if (!role || !password) {
+        showError('Please fill in all fields');
+        return;
+      }
+
+      showLoading();
+
+      const formData = new URLSearchParams();
+      formData.append("role", role);
+      formData.append("password", password);
+
+      try {
+        const response = await fetch("/login", {
+          method: "POST",
+          body: formData,
+        });
+
+        const text = await response.text();
+        if (text.includes("Invalid")) {
+          showError('Invalid credentials. Please try again.');
+          document.getElementById("passwordInput").value = "";
+        } else {
+          // Redirect to correct route
+          if (role === "admin") {
+            window.location.href = "/admin";
+          } else {
+            window.location.href = `/student/${password}`;
+          }
+        }
+      } catch (error) {
+        showError('Connection error. Please try again.');
+      }
+    });
+
+    // Add some interactive effects
+    document.querySelectorAll('input, select').forEach(input => {
+      input.addEventListener('focus', function() {
+        this.parentElement.style.transform = 'scale(1.02)';
+      });
+      
+      input.addEventListener('blur', function() {
+        this.parentElement.style.transform = 'scale(1)';
+      });
+    });
+  </script>
+</body>
+</html>
